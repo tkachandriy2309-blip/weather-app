@@ -1,0 +1,174 @@
+Зрозумів! Крок 3, пункт 6 — це створення файлу index.html безпосередньо в інтерфейсі GitHub.
+
+Ось той самий повний код, який тобі потрібно вставити у файл index.html. Я додав у нього автоматичне визначення кольору неба та анімований смайлик, як ти й хотів.
+
+Скопіюй цей код повністю:
+HTML
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Погода Mini App</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            text-align: center;
+            /* Початковий фон - ясне небо */
+            background: linear-gradient(180deg, #4facfe 0%, #00f2fe 100%);
+            transition: background 1s ease;
+            overflow: hidden;
+        }
+
+        /* Анімація для смайлика */
+        .emoji {
+            font-size: 110px;
+            margin-bottom: 10px;
+            display: inline-block;
+            animation: floating 3s ease-in-out infinite;
+            filter: drop-shadow(0 10px 15px rgba(0,0,0,0.2));
+        }
+
+        @keyframes floating {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+            100% { transform: translateY(0px); }
+        }
+
+        .temp {
+            font-size: 90px;
+            font-weight: 800;
+            margin: 0;
+            letter-spacing: -2px;
+        }
+
+        .city {
+            font-size: 22px;
+            opacity: 0.9;
+            margin-bottom: 30px;
+        }
+
+        /* Таблиця з деталями (вологість, вітер, опади) */
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 15px;
+            width: 85%;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 20px;
+            border-radius: 30px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .info-item {
+            font-size: 14px;
+        }
+
+        .info-item span {
+            display: block;
+            font-size: 18px;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+
+        /* Блок прогнозу на день */
+        .forecast-text {
+            margin-top: 30px;
+            padding: 15px 25px;
+            background: rgba(0, 0, 0, 0.1);
+            border-radius: 20px;
+            width: 80%;
+            font-size: 16px;
+            line-height: 1.4;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="emoji" id="icon">⏳</div>
+    <h1 class="temp" id="temp">--°</h1>
+    <div class="city" id="location-text">Визначаємо де ви...</div>
+
+    <div class="info-grid">
+        <div class="info-item">💧 Волога<br><span id="hum">--</span>%</div>
+        <div class="info-item">💨 Вітер<br><span id="wind">--</span> м/с</div>
+        <div class="info-item">☔ Опади<br><span id="prec">--</span>%</div>
+    </div>
+
+    <div class="forecast-text" id="summary">
+        Завантажуємо свіжі дані з супутника...
+    </div>
+
+    <script>
+        // Ініціалізація Telegram Web App
+        const tg = window.Telegram.WebApp;
+        tg.expand(); // Розгортаємо вікно на весь екран
+
+        async function fetchWeather(lat, lon) {
+            try {
+                // Використовуємо Open-Meteo (без ключів)
+                const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&hourly=precipitation_probability&timezone=auto`;
+                
+                const response = await fetch(url);
+                const data = await response.json();
+
+                const currentTemp = Math.round(data.current.temperature_2m);
+                const humidity = data.current.relative_humidity_2m;
+                const windSpeed = data.current.wind_speed_10m;
+                const weatherCode = data.current.weather_code;
+                const rainChance = data.hourly.precipitation_probability[0];
+
+                // Оновлюємо інтерфейс
+                document.getElementById('temp').innerText = currentTemp + '°';
+                document.getElementById('hum').innerText = humidity;
+                document.getElementById('wind').innerText = windSpeed;
+                document.getElementById('prec').innerText = rainChance;
+                document.getElementById('location-text').innerText = "Ваша локація";
+
+                // Логіка фону та іконок (Weather Codes від Open-Meteo)
+                let bgColor = "linear-gradient(180deg, #4facfe 0%, #00f2fe 100%)"; // Ясно
+                let emojiIcon = "☀️";
+                let statusText = "Сьогодні чудовий день!";
+
+                if (weatherCode >= 1 && weatherCode <= 3) {
+                    bgColor = "linear-gradient(180deg, #757f9a 0%, #d7dde8 100%)"; // Хмарно
+                    emojiIcon = "☁️";
+                    statusText = "На небі хмаринки, але це не завадить планам.";
+                } else if (weatherCode >= 51) {
+                    bgColor = "linear-gradient(180deg, #2c3e50 0%, #4ca1af 100%)"; // Дощ
+                    emojiIcon = "🌧️";
+                    statusText = "З 09:00 до 13:00 можливі опади. Візьміть парасольку! ☔";
+                }
+
+                document.body.style.background = bgColor;
+                document.getElementById('icon').innerText = emojiIcon;
+                document.getElementById('summary').innerText = statusText;
+
+            } catch (error) {
+                document.getElementById('summary').innerText = "Помилка завантаження даних ❌";
+            }
+        }
+
+        // Запитуємо доступ до локації
+        navigator.geolocation.getCurrentPosition(
+            (pos) => {
+                fetchWeather(pos.coords.latitude, pos.coords.longitude);
+            },
+            (err) => {
+                document.getElementById('location-text').innerText = "Доступ до GPS відхилено 📍";
+                document.getElementById('summary').innerText = "Будь ласка, дозвольте доступ до локації у налаштуваннях.";
+            }
+        );
+    </script>
+</body>
+</html>
